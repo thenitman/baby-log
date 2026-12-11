@@ -130,7 +130,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
     const box = ph.getBoundingClientRect();
     let cx = e.clientX - box.left, cy = e.clientY - box.top;
     cx = Math.max(R1 + 6, Math.min(box.width - R1 - 6, cx)); cy = Math.max(R1 + 6, Math.min(box.height - R1 - 70, cy));
-    fit(); S = { kind, cx, cy, ox: e.clientX - box.left, oy: e.clientY - box.top, stage: 'pick', hot: null, seg: null, val: 0, theta: 0, down: true, moved: false };
+    fit(); S = { holdId: e.pointerId, kind, cx, cy, ox: e.clientX - box.left, oy: e.clientY - box.top, stage: 'pick', hot: null, seg: null, val: 0, theta: 0, down: true, moved: false };
     scrim.classList.add('on'); drawPick();
   }
   function bodyCol() { return COL[S.kind]; }
@@ -226,12 +226,15 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
       if (!S || !S.down) return; S.down = false; const [x, y] = local(e);
       if (S.stage === 'pick') { const id = segAt(x, y, true); if (id && id !== 'center') choose(id); /* a quick tap leaves the wheel open to tap a choice */ }
     });
+    const release = () => { if (S) S.down = false; };
+    b.addEventListener('pointercancel', release);
+    b.addEventListener('lostpointercapture', release);
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = b.getBoundingClientRect(); openWheel(k, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); S.down = false; } });
   });
   // tap and amount handling on the open wheel
   scrim.addEventListener('pointerdown', e => {
     if (!S) return; const [x, y] = local(e);
-    if (S.stage === 'pick') { if (S.down) return; const id = segAt(x, y); if (id && id !== 'center') choose(id); else closeWheel(); return; }
+    if (S.stage === 'pick') { if (S.down && e.pointerId === S.holdId) return; const id = segAt(x, y); if (id && id !== 'center') choose(id); else closeWheel(); return; }
     const act = e.target.getAttribute && e.target.getAttribute('data-act');
     if (act === 'save') { save(); return; }
     if (act === 'back') { S.stage = 'pick'; S.hot = null; S.down = false; drawPick(); return; }
