@@ -1,0 +1,254 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Baby">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#fbfaf7">
+<title>Baby</title><style>
+  .bw { font-family: var(--font-sans); color: var(--color-text-primary); display: flex; justify-content: center; padding: 4px 0 8px; }
+  .ph { position: relative; width: 340px; height: 600px; border: 0.5px solid var(--color-border-secondary); border-radius: 28px; background: var(--color-background-primary); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ph-top { padding: 16px 18px 10px; }
+  .ph-tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-tertiary); }
+  .since { display: flex; gap: 8px; margin-top: 8px; }
+  .since div { flex: 1; background: var(--color-background-secondary); border-radius: 12px; padding: 8px 10px; }
+  .since b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .since span { font-size: 11px; color: var(--color-text-secondary); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 6px 18px 0; }
+  .tile { height: 104px; border-radius: 18px; border: 0; font: inherit; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: none; transition: transform 90ms; }
+  .tile:active { transform: scale(.97); }
+  .tile svg { width: 28px; height: 28px; }
+  .tile span { font-size: 14px; font-weight: 600; }
+  .tile small { font-size: 11px; opacity: .85; margin-top: -4px; }
+  .t-feed { background: #c2703a; } .t-sleep { background: #4c5aa8; } .t-diaper { background: #2f8a7a; }
+  .hint { font-size: 12px; color: var(--color-text-tertiary); padding: 8px 20px 0; text-align: center; }
+  .tl-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-tertiary); padding: 14px 18px 4px; }
+  .tl { padding: 0 18px; height: 268px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 14px; }
+  .row i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .row .w { flex: 1; } .row .t { color: var(--color-text-secondary); font-size: 12px; text-align: right; }
+  .row.new { animation: pop 380ms ease-out; }
+  @keyframes pop { from { background: var(--color-background-tertiary); } to { background: transparent; } }
+  .scrim { position: absolute; inset: 0; background: rgba(12,14,20,.9); display: none; z-index: 5; }
+  .scrim.on { display: block; }
+  .scrim svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .toast { position: absolute; left: 14px; right: 14px; bottom: 14px; background: #20242c; color: #fff; border-radius: 14px; padding: 12px 14px; font-size: 14px; display: none; align-items: center; gap: 10px; z-index: 9; }
+  .toast.on { display: flex; } .toast span { flex: 1; }
+  .toast button { background: none; border: 0; color: #f0b27a; font: inherit; font-weight: 600; cursor: pointer; padding: 6px 4px; }
+  .sr { position: absolute; left: -9999px; }
+
+html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
+:root{--font-sans:-apple-system,system-ui,'Helvetica Neue',sans-serif;--color-text-primary:#1f2328;--color-text-secondary:#5b626b;--color-text-tertiary:#8a919a;--color-background-primary:#fbfaf7;--color-background-secondary:#f0eee8;--color-background-tertiary:#e6e3da;--color-border-secondary:#d3cfc4;--color-border-tertiary:#e3e0d6}
+.bw{display:block;padding:0;height:100dvh}
+.ph{width:100vw;height:100dvh;border:0;border-radius:0;max-width:none}
+.ph-top{padding:calc(env(safe-area-inset-top) + 14px) 18px 10px}
+.tl{height:auto;max-height:30dvh}
+.tile{height:14dvh;min-height:96px}
+
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.who{border:1px solid #d3cfc4;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:#1f2328;cursor:pointer}
+.pick{position:absolute;inset:0;background:rgba(12,14,20,.9);z-index:20;display:none;flex-direction:column;justify-content:center;gap:12px;padding:30px}
+.pick.on{display:flex}.pick h2{margin:0 0 4px;color:#fff;font-size:20px;font-weight:600;text-align:center}
+.pick button{border:0;border-radius:16px;padding:18px;font:inherit;font-size:18px;font-weight:600;background:#fbfaf7;color:#1f2328}
+</style></head><body><div class="bw"><div class="ph" id="ph">
+  <div class="ph-top">
+    <div class="topline"><div class="ph-tag">Preview. Nothing is saved.</div><button class="who" id="who" type="button" aria-label="Change who is logging"></button></div>
+    <div class="since">
+      <div><b id="s-feed">2h 10m</b><span>since last feed</span></div>
+      <div><b id="s-sleep">Awake 1h 05m</b><span>sleep</span></div>
+    </div>
+  </div>
+  <div class="tiles">
+    <button class="tile t-feed" id="tile-feed" aria-label="Feed: press and slide to choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v3h-4z"/><path d="M8.5 8.5A3 3 0 0 1 11 5h2a3 3 0 0 1 2.5 3.5L16 20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/><path d="M8.5 12h7"/></svg><span>Feed</span></button>
+    <button class="tile t-sleep" id="tile-sleep" aria-label="Sleep: press and slide to choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="sl-label">Sleep</span><small id="sl-sub"></small></button>
+    <button class="tile t-diaper" id="tile-diaper" aria-label="Diaper: press and slide to choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3z"/></svg><span>Diaper</span></button>
+  </div>
+  <div class="hint">Press and hold a tile, slide to a choice, let go.</div>
+  <div class="tl-h">Today</div>
+  <div class="tl" id="tl"></div>
+  <div class="scrim" id="scrim"><svg id="wheel" viewBox="0 0 340 600"></svg></div>
+  <div class="pick" id="pick"><h2>Who is logging?</h2></div>
+  <div class="toast" id="toast"><span id="toast-t"></span><button id="undo">Undo</button></div>
+</div></div><script>
+(function () {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const NS = 'http://www.w3.org/2000/svg';
+  const ph = document.getElementById('ph'), scrim = document.getElementById('scrim'), wheel = document.getElementById('wheel');
+  const tl = document.getElementById('tl'), toast = document.getElementById('toast');
+  const q=new URLSearchParams(location.search);
+  function fit(){const b=ph.getBoundingClientRect();wheel.setAttribute('viewBox','0 0 '+b.width+' '+b.height);}
+  fit(); addEventListener('resize',fit);
+  const COL = { feed: '#c2703a', sleep: '#4c5aa8', diaper: '#2f8a7a' };
+  let WHO = 'Nitish'; try { WHO = localStorage.getItem('who') || ''; } catch (e) {}
+  const PEOPLE = ['Nitish', 'Priya', 'Night nurse', 'Nanny'];
+  const now0 = Date.now();
+  const ago = m => now0 - m * 60000;
+  let log = [
+    { k: 'feed', txt: 'Bottle 3.0 oz', t: ago(130), who: 'Priya' },
+    { k: 'diaper', txt: 'Wet', t: ago(150), who: 'Priya' },
+    { k: 'sleep', txt: 'Nap 1h 20m', t: ago(145), who: 'Nitish' },
+    { k: 'feed', txt: 'Left side 14 min', t: ago(300), who: 'Nitish' },
+    { k: 'diaper', txt: 'Dirty', t: ago(330), who: 'Nitish' },
+    { k: 'feed', txt: 'Bottle 3.5 oz', t: ago(460), who: 'Priya' }
+  ];
+  let lastWake = ago(65), sleepStart = null, sleepKind = '', lastOz = 3.0, lastMin = 12;
+  const SEGS = {
+    feed: [{ id: 'bottle', label: 'Bottle', c: -90, amt: 'oz' }, { id: 'right', label: 'Right', c: 0, amt: 'min' }, { id: 'pump', label: 'Pump', c: 90, amt: 'oz' }, { id: 'left', label: 'Left', c: 180, amt: 'min' }],
+    sleep: [{ id: 'nap', label: 'Nap', c: -90 }, { id: 'night', label: 'Night', c: 90 }],
+    diaper: [{ id: 'wet', label: 'Wet', c: -150 }, { id: 'both', label: 'Both', c: -30 }, { id: 'dirty', label: 'Dirty', c: 90 }]
+  };
+  const SPAN = { feed: 88, sleep: 176, diaper: 116 };
+  const R0 = 50, R1 = 132;
+  const fmtT = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const dur = m => { m = Math.max(0, Math.round(m)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
+
+  function renderLog() {
+    tl.innerHTML = '';
+    log.slice().sort((a, b) => b.t - a.t).slice(0, 5).forEach((e, i) => {
+      const r = document.createElement('div'); r.className = 'row' + (e.fresh ? ' new' : '');
+      r.innerHTML = '<i style="background:' + COL[e.k] + '"></i><span class="w">' + e.txt + '</span><span class="t">' + fmtT(e.t) + '<br>' + e.who + '</span>';
+      tl.appendChild(r); e.fresh = false;
+    });
+    const lf = log.filter(e => e.k === 'feed').sort((a, b) => b.t - a.t)[0];
+    document.getElementById('s-feed').textContent = lf ? dur((Date.now() - lf.t) / 60000) : 'None yet';
+    const sl = document.getElementById('s-sleep');
+    if (sleepStart) sl.textContent = 'Asleep ' + dur((Date.now() - sleepStart) / 60000);
+    else sl.textContent = 'Awake ' + dur((Date.now() - lastWake) / 60000);
+    document.getElementById('sl-label').textContent = sleepStart ? 'Wake up' : 'Sleep';
+    document.getElementById('sl-sub').textContent = sleepStart ? sleepKind + ' ' + dur((Date.now() - sleepStart) / 60000) : '';
+  }
+  renderLog(); setInterval(renderLog, 15000);
+
+  function el(n, a, p) { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+  const pt = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+  function sector(cx, cy, r0, r1, a0, a1) {
+    const [x0, y0] = pt(cx, cy, r1, a0), [x1, y1] = pt(cx, cy, r1, a1), [x2, y2] = pt(cx, cy, r0, a1), [x3, y3] = pt(cx, cy, r0, a0);
+    const large = a1 - a0 > 180 ? 1 : 0;
+    return `M${x0} ${y0}A${r1} ${r1} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${large} 0 ${x3} ${y3}Z`;
+  }
+
+  let S = null; // wheel state
+  function openWheel(kind, e) {
+    const box = ph.getBoundingClientRect();
+    let cx = e.clientX - box.left, cy = e.clientY - box.top;
+    cx = Math.max(R1 + 6, Math.min(box.width - R1 - 6, cx)); cy = Math.max(R1 + 6, Math.min(box.height - R1 - 70, cy));
+    fit(); S = { kind, cx, cy, ox: e.clientX - box.left, oy: e.clientY - box.top, stage: 'pick', hot: null, seg: null, val: 0, theta: 0, down: true, moved: false };
+    scrim.classList.add('on'); drawPick();
+  }
+  function bodyCol() { return COL[S.kind]; }
+  function drawPick() {
+    wheel.innerHTML = '';
+    const { cx, cy, kind } = S, span = SPAN[kind] / 2;
+    SEGS[kind].forEach(sg => {
+      const g = el('g', { 'data-id': sg.id }, wheel);
+      const on = S.hot === sg.id;
+      el('path', { d: sector(cx, cy, R0, R1, sg.c - span, sg.c + span), fill: on ? bodyCol() : '#2a2f3a', stroke: on ? '#fff' : '#434a59', 'stroke-width': on ? 2 : 1, opacity: on ? 1 : .96 }, g);
+      const [tx, ty] = pt(cx, cy, (R0 + R1) / 2, sg.c);
+      const t = el('text', { x: tx, y: ty + 5, 'text-anchor': 'middle', fill: '#fff', 'font-size': on ? 17 : 15, 'font-weight': 600, 'font-family': 'var(--font-sans)' }, g); t.textContent = sg.label;
+    });
+    el('circle', { cx, cy, r: R0 - 6, fill: '#171a21', stroke: '#434a59', 'stroke-width': 1 }, wheel);
+    const c = el('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 12, 'font-family': 'var(--font-sans)' }, wheel); c.textContent = 'Cancel';
+  }
+  function segAt(x, y, hold) {
+    const bx = hold ? S.ox : S.cx, by = hold ? S.oy : S.cy;
+    const dx = x - bx, dy = y - by, d = Math.hypot(dx, dy);
+    if (d < (hold ? 20 : R0 - 6)) return 'center'; if (!hold && d > R1 + 18) return null;
+    let a = Math.atan2(dy, dx) * 180 / Math.PI;
+    const span = SPAN[S.kind] / 2;
+    for (const sg of SEGS[S.kind]) { let diff = Math.abs(((a - sg.c + 540) % 360) - 180); if (diff <= span + 2) return sg.id; }
+    return null;
+  }
+  function local(e) { const b = ph.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+
+  function drawAmount() {
+    wheel.innerHTML = '';
+    const { cx, cy } = S, sg = S.seg, unit = sg.amt, max = unit === 'oz' ? 8 : 40, step = unit === 'oz' ? .5 : 1, min = unit === 'oz' ? .5 : 1;
+    const R = 104;
+    el('circle', { cx, cy, r: R + 22, fill: '#20242c', stroke: '#434a59', 'stroke-width': 1 }, wheel);
+    el('circle', { cx, cy, r: R, fill: 'none', stroke: '#3a4150', 'stroke-width': 16 }, wheel);
+    const frac = (S.val - min) / (max - min);
+    const a1 = -90 + Math.max(.001, frac) * 359.9;
+    el('path', { d: arcPath(cx, cy, R, -90, a1), fill: 'none', stroke: bodyCol(), 'stroke-width': 16, 'stroke-linecap': 'round' }, wheel);
+    for (let i = 0; i < 8; i++) { const [x0, y0] = pt(cx, cy, R + 14, -90 + i * 45), [x1, y1] = pt(cx, cy, R + 20, -90 + i * 45); el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: '#6b7385', 'stroke-width': 1.5 }, wheel); }
+    const [hx, hy] = pt(cx, cy, R, a1); el('circle', { cx: hx, cy: hy, r: 13, fill: '#fff', stroke: bodyCol(), 'stroke-width': 3 }, wheel);
+    const big = el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': 40, 'font-weight': 600, 'font-family': 'var(--font-sans)' }, wheel); big.textContent = S.val % 1 ? S.val.toFixed(1) : S.val.toFixed(unit === 'oz' ? 1 : 0);
+    const u = el('text', { x: cx, y: cy + 28, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 14, 'font-family': 'var(--font-sans)' }, wheel); u.textContent = (unit === 'oz' ? 'ounces' : 'minutes') + ' · ' + sg.label;
+    const h = el('text', { x: cx, y: cy - 38, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 12, 'font-family': 'var(--font-sans)' }, wheel); h.textContent = 'slide around, let go';
+    const s = el('g', { 'data-act': 'save' }, wheel);
+    el('rect', { x: cx - 78, y: cy + R + 40, width: 74, height: 40, rx: 20, fill: '#2a2f3a', stroke: '#434a59', 'data-act': 'back' }, s);
+    const bt = el('text', { x: cx - 41, y: cy + R + 65, 'text-anchor': 'middle', fill: '#e8ebf2', 'font-size': 14, 'font-family': 'var(--font-sans)', 'data-act': 'back' }, s); bt.textContent = 'Back';
+    el('rect', { x: cx + 4, y: cy + R + 40, width: 74, height: 40, rx: 20, fill: bodyCol(), 'data-act': 'save' }, s);
+    const st = el('text', { x: cx + 41, y: cy + R + 65, 'text-anchor': 'middle', fill: '#fff', 'font-size': 14, 'font-weight': 600, 'font-family': 'var(--font-sans)', 'data-act': 'save' }, s); st.textContent = 'Save';
+  }
+  function arcPath(cx, cy, r, a0, a1) { const [x0, y0] = pt(cx, cy, r, a0), [x1, y1] = pt(cx, cy, r, a1); return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`; }
+  function setFromPointer(x, y) {
+    const sg = S.seg, unit = sg.amt, max = unit === 'oz' ? 8 : 40, step = unit === 'oz' ? .5 : 1, min = unit === 'oz' ? .5 : 1;
+    let th = (Math.atan2(y - S.cy, x - S.cx) * 180 / Math.PI + 90 + 360) % 360;
+    if (S.theta > 270 && th < 90) th = 359.9; else if (S.theta < 90 && th > 270) th = 0;
+    S.theta = th;
+    const raw = min + (th / 360) * (max - min);
+    S.val = Math.min(max, Math.max(min, Math.round(raw / step) * step));
+    drawAmount();
+  }
+
+  let undoFn = null, tt = 0;
+  function say(txt, fn) { document.getElementById('toast-t').textContent = txt; toast.classList.add('on'); undoFn = fn; clearTimeout(tt); tt = setTimeout(() => { toast.classList.remove('on'); undoFn = null; }, 6000); }
+  document.getElementById('undo').addEventListener('click', () => { if (undoFn) undoFn(); toast.classList.remove('on'); undoFn = null; renderLog(); });
+  function commit(kind, txt, extra) {
+    const entry = { k: kind, txt, t: Date.now(), who: WHO, fresh: true }; log.push(entry); renderLog();
+    say('Logged: ' + txt + ' · ' + WHO, () => { log = log.filter(x => x !== entry); if (extra && extra.undo) extra.undo(); });
+  }
+  function closeWheel() { scrim.classList.remove('on'); wheel.innerHTML = ''; S = null; }
+
+  function choose(id) {
+    const sg = SEGS[S.kind].find(s => s.id === id), kind = S.kind;
+    if (kind === 'feed') { S.seg = sg; S.stage = 'amount'; S.val = sg.amt === 'oz' ? lastOz : lastMin; S.theta = 0; const max = sg.amt === 'oz' ? 8 : 40, min = sg.amt === 'oz' ? .5 : 1; S.theta = (S.val - min) / (max - min) * 360; drawAmount(); return; }
+    if (kind === 'sleep') { sleepStart = Date.now(); sleepKind = sg.label; closeWheel(); say(sg.label + ' started · ' + WHO, () => { sleepStart = null; }); renderLog(); return; }
+    closeWheel(); commit('diaper', sg.label);
+  }
+  function save() {
+    const sg = S.seg, v = S.val;
+    if (sg.amt === 'oz') lastOz = v; else lastMin = v;
+    const txt = sg.id === 'bottle' ? 'Bottle ' + v.toFixed(1) + ' oz' : sg.id === 'pump' ? 'Pumped ' + v.toFixed(1) + ' oz' : sg.label + ' side ' + v + ' min';
+    closeWheel(); commit('feed', txt);
+  }
+
+  ['feed', 'sleep', 'diaper'].forEach(k => {
+    const b = document.getElementById('tile-' + k);
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (k === 'sleep' && sleepStart) { const m = (Date.now() - sleepStart) / 60000, kind = sleepKind; sleepStart = null; lastWake = Date.now(); commit('sleep', kind + ' ' + dur(m)); return; }
+      b.setPointerCapture(e.pointerId); openWheel(k, e);
+    });
+    b.addEventListener('pointermove', e => {
+      if (!S || !S.down) return; const [x, y] = local(e);
+      if (S.stage === 'pick') { const id = segAt(x, y, true); const hot = id && id !== 'center' ? id : null; if (hot !== S.hot) { S.hot = hot; drawPick(); } }
+    });
+    b.addEventListener('pointerup', e => {
+      if (!S || !S.down) return; S.down = false; const [x, y] = local(e);
+      if (S.stage === 'pick') { const id = segAt(x, y, true); if (id && id !== 'center') choose(id); /* a quick tap leaves the wheel open to tap a choice */ }
+    });
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = b.getBoundingClientRect(); openWheel(k, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); S.down = false; } });
+  });
+  // tap and amount handling on the open wheel
+  scrim.addEventListener('pointerdown', e => {
+    if (!S) return; const [x, y] = local(e);
+    if (S.stage === 'pick') { if (S.down) return; const id = segAt(x, y); if (id && id !== 'center') choose(id); else closeWheel(); return; }
+    const act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (act === 'save') { save(); return; }
+    if (act === 'back') { S.stage = 'pick'; S.hot = null; S.down = false; drawPick(); return; }
+    const d = Math.hypot(x - S.cx, y - S.cy);
+    if (d > 60 && d < 140) { S.dragging = true; scrim.setPointerCapture(e.pointerId); setFromPointer(x, y); }
+    else if (d < 60) { save(); } else { closeWheel(); }
+  });
+  scrim.addEventListener('pointermove', e => { if (S && S.stage === 'amount' && S.dragging) { const [x, y] = local(e); setFromPointer(x, y); } });
+  scrim.addEventListener('pointerup', e => { if (S && S.stage === 'amount' && S.dragging) { S.dragging = false; save(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S) closeWheel(); });
+
+  /* who is logging: asked once, remembered on this device */
+  const pick=document.getElementById('pick'), whoBtn=document.getElementById('who');
+  function paintWho(){ whoBtn.textContent = WHO ? 'Logging as ' + WHO : 'Who is logging?'; }
+  PEOPLE.forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.addEventListener('click',()=>{ WHO=n; try{localStorage.setItem('who',n);}catch(e){} pick.classList.remove('on'); paintWho(); }); pick.appendChild(b); });
+  whoBtn.addEventListener('click',()=>pick.classList.add('on'));
+  paintWho(); if(!WHO){ WHO='Nitish'; pick.classList.add('on'); }
+  if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
+</script></body></html>
