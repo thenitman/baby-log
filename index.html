@@ -341,6 +341,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   PEOPLE.forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.addEventListener('click',()=>{ WHO=n; try{localStorage.setItem('who',n);}catch(e){} pick.classList.remove('on'); paintWho(); }); pick.appendChild(b); });
   whoBtn.addEventListener('click',()=>pick.classList.add('on'));
   paintWho(); if(!WHO){ WHO='Nitish'; pick.classList.add('on'); }
+  window.TRACK = { log: () => log, born: () => BORN };
   if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
-</script></body></html>
+</script><script src="overview.js"></script></body></html>
