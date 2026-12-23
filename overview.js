@@ -24,7 +24,6 @@
 .gap{margin-left:15px;border-left:1px solid #cfcabd;padding:5px 0 5px 29px;font-size:12px;color:#5b626b}.gap.late{color:#96440f;font-weight:700}
 .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 4px}.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .facts.three{grid-template-columns:1fr 1fr 1fr;margin:6px 4px}
-.ask{display:flex;align-items:center;gap:6px;padding:8px 4px;border-top:1px solid #e3e0d6;font-size:14px}.ask span{flex:1}.ask button{border:1px solid #d3cfc4;background:#fff;border-radius:99px;min-width:48px;padding:7px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.ask button.on{background:#1f2328;border-color:#1f2328;color:#fff}
 .sum{width:100%;border-collapse:collapse;font-size:13px}.sum th{font-size:11px;color:#5b626b;font-weight:600;text-align:right;padding:4px}.sum td{text-align:right;padding:8px 4px;border-top:1px solid #e3e0d6}.sum th:first-child,.sum td:first-child{text-align:left}
 .nav{position:absolute;left:0;right:0;bottom:0;height:var(--nav);box-sizing:border-box;display:flex;border-top:1px solid #e3e0d6;background:#fbfaf7;z-index:9;padding-bottom:env(safe-area-inset-bottom)}.nav button{flex:1;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#666d76;cursor:pointer}.nav button.on{color:#1f2328;box-shadow:inset 0 2px #1f2328}
 .ph{--nav:calc(54px + env(safe-area-inset-bottom))}.toast{bottom:calc(var(--nav) + 10px)}.tl{max-height:none;height:auto;overflow:hidden;position:absolute;left:0;right:0}
@@ -40,9 +39,7 @@
 
   const midnight = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
-  let tab = 'trends', example = true, view = 'feed', day = null;
-  const check = {};
-  const mine = { birthOz: 0, weights: [] };
+  let tab = 'trends', example = !T.live, view = 'feed', day = null;
   let sleepOn = true; try { sleepOn = localStorage.getItem('sleep') !== 'off'; } catch (e) {}
   css.textContent += `.nosleep #tile-sleep,.nosleep .since div:nth-child(2){display:none}.nosleep .tiles{grid-template-columns:1fr 1fr}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:#5b626b;background:#f0eee8;border-radius:14px;padding:10px 12px;margin-top:4px}.opt b{display:block;color:#1f2328;font-size:14px}.opt button{flex:none;border:1px solid #d3cfc4;background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;color:#1f2328;cursor:pointer}`;
@@ -76,7 +73,7 @@
     const b = 120; /* 7 lb 8 oz */
     return { born, log: log.filter((e) => e.t <= Date.now()), birthOz: b, weights: [[3, .935], [5, .94], [8, .98]].map(([n, f]) => ({ t: addDays(born, n - 1) + 11 * H, oz: b * f })) };
   }
-  const data = () => (example ? sample() : { born: T.born(), log: T.log(), birthOz: mine.birthOz, weights: mine.weights });
+  const data = () => (example ? sample() : { born: T.born(), log: T.log(), birthOz: T.mine().birthOz, weights: T.mine().weights });
 
   /* ---------- measures ---------- */
   const durH = (txt) => { const h = /(\d+)h/.exec(txt), m = /(\d+)m\b/.exec(txt); return (h ? +h[1] : 0) + (m ? +m[1] / 60 : 0); };
@@ -254,7 +251,6 @@
 
   /* ---------- feeding mix: nursing, pumped milk, formula ---------- */
   const MIX = [['breast', 'At breast', '#a85a28'], ['bm', 'Pumped milk bottle', '#e8b48c'], ['fm', 'Formula', '#4c5aa8'], ['un', 'Bottle not marked', '#b9b4a8']];
-  const ASK = [['enjoy', 'Is she enjoying breastfeeding?'], ['comfort', 'Are her breasts and nipples comfortable?'], ['rest', 'Can she rest or nap when the baby sleeps?']];
   function feeding(d) {
     const list_ = days(d), n = d.born && d.born <= Date.now() ? Math.floor((Date.now() - d.born) / D) + 1 : 0;
     const last = list_.filter((x) => x.done && x.m.any).pop();
@@ -275,9 +271,6 @@
     list_.forEach((x, i) => { const cx = 320 / 7 * i + 320 / 14; let y = 96; MIX.forEach(([k, , c]) => { const v = x.m.mix[k], ht = v / max * 78; if (v) { y -= ht; s += `<rect x="${cx - 13}" y="${y}" width="26" height="${Math.max(0, ht - 1.5)}" rx="3" fill="${c}"/>`; } }); s += tx(cx, 112, x.done ? x.lbl : 'today'); });
     h += `<div class="card"><h3>How she was fed</h3><p>${all ? used.map(([k, name]) => name + ' ' + Math.round(tot[k] / all * 100) + '%').join(', ') + ', by number of feeds this week' : 'No feeds logged yet'}</p><svg viewBox="0 0 320 116" role="img" aria-label="Feeds by type each day">${s}</svg><div class="key">${used.map(([, name, c]) => `<span><i style="background:${c}"></i>${name}</span>`).join('')}</div></div>`;
     h += `<div class="card"><h3>Pumped and used</h3><p>This week, in mL. Nursing amounts cannot be measured.</p><div class="facts three"><div><b>${Math.round(tot.pumpMl)}</b>pumped</div><div><b>${Math.round(tot.bmMl)}</b>fed by bottle</div><div><b>${Math.abs(Math.round(tot.pumpMl - tot.bmMl))}</b>${tot.pumpMl >= tot.bmMl ? 'left over' : 'used from stash'}</div></div>${tot.fmMl ? `<p>Formula given: ${Math.round(tot.fmMl)} mL</p>` : ''}</div>`;
-    const sore = check.comfort === 'no' || check.enjoy === 'no';
-    h += `<div class="card"><h3>How is it going for her?</h3><p>Questions from NYU\u2019s one-week checklist.</p>${ASK.map(([k, q]) => `<div class="ask"><span>${q}</span>${['yes', 'no'].map((v) => `<button type="button" data-ask="${k}" data-val="${v}" class="${check[k] === v ? 'on' : ''}" aria-pressed="${check[k] === v}">${v === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>`).join('')}</div>`;
-    if (sore || check.rest === 'no') h += `<div class="al act"><b>${sore ? 'Get her support early' : 'She needs rest'}</b>${sore ? CALL : 'Ask your partner or night nurse to cover diapers, burping and settling. Talk to lactation before swapping night feeds for bottles.'}</div>`;
     return h + '<div class="al note"><b>Before adding formula</b>NYU advises talking with a lactation consultant first. If her doctor advises it for a medical reason, follow the doctor. <a href="tel:+12122632229">(212) 263-2229</a></div>';
   }
 
@@ -293,7 +286,7 @@
   function render() {
     const d = data(), y = body.scrollTop;
     ov.querySelector('#ov-tabs').innerHTML = TABS.map(([k, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
-    body.innerHTML = `<div class="ex"><span>${example ? '<b>Example week.</b> Not her records.' : 'Entries from this session. Nothing is saved.'}</span><button type="button" id="ex">${example ? 'Show my entries' : 'Show example'}</button></div>` + (tab === 'trends' ? trends(d) : tab === 'rhythm' ? rhythm(d) : tab === 'feeding' ? feeding(d) : visit(d)) + sleepOption();
+    body.innerHTML = `<div class="ex"><span>${example ? '<b>Example week.</b> Not her records.' : (T.live ? 'Her saved entries.' : 'Entries from this session. Nothing is saved.')}</span><button type="button" id="ex">${example ? 'Show my entries' : 'Show example'}</button></div>` + (tab === 'trends' ? trends(d) : tab === 'rhythm' ? rhythm(d) : tab === 'feeding' ? feeding(d) : visit(d)) + sleepOption();
     body.scrollTop = y;
   }
   ov.addEventListener('click', (e) => {
@@ -302,7 +295,6 @@
     else if (t.dataset.view) { view = t.dataset.view; render(); }
     else if (t.dataset.day) { day = +t.dataset.day; body.scrollTop = 0; render(); }
     else if (t.id === 'back') { day = null; body.scrollTop = 0; render(); }
-    else if (t.dataset.ask) { check[t.dataset.ask] = t.dataset.val; render(); }
     else if (t.id === 'sleep-opt') { sleepOn = !sleepOn; try { localStorage.setItem('sleep', sleepOn ? 'on' : 'off'); } catch (er) {} if (view === 'sleep') view = 'feed'; applySleep(); render(); }
     else if (t.id === 'ex') { example = !example; body.scrollTop = 0; render(); }
     else if (t.id === 'wt-add') { wt.classList.add('on'); }
@@ -315,10 +307,11 @@
   const val = (id) => +wt.querySelector(id).value || 0;
   wt.querySelector('#wt-x').addEventListener('click', () => wt.classList.remove('on'));
   wt.querySelector('#wt-ok').addEventListener('click', () => {
-    const b = val('#bw-lb') * 16 + val('#bw-oz'), w = val('#w-lb') * 16 + val('#w-oz');
+    const mine = T.mine(), b = val('#bw-lb') * 16 + val('#bw-oz'), w = val('#w-lb') * 16 + val('#w-oz');
     if (b) mine.birthOz = b; if (w) mine.weights.push({ t: Date.now(), oz: w });
-    wt.querySelector('#w-lb').value = wt.querySelector('#w-oz').value = ''; wt.classList.remove('on'); render();
+    wt.querySelector('#w-lb').value = wt.querySelector('#w-oz').value = ''; wt.classList.remove('on'); if (T.changed) T.changed(); render();
   });
+  T.redraw = () => { if (ov.classList.contains('on')) render(); };
   const [bLog, bOv] = nav.children;
   const go = (on) => { ov.classList.toggle('on', on); wt.classList.remove('on'); bOv.classList.toggle('on', on); bLog.classList.toggle('on', !on); if (on) render(); };
   bLog.addEventListener('click', () => go(false)); bOv.addEventListener('click', () => go(true));
