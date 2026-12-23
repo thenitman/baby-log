@@ -18,7 +18,7 @@
   .tile svg { width: 28px; height: 28px; }
   .tile span { font-size: 14px; font-weight: 600; }
   .tile small { font-size: 11px; opacity: .85; margin-top: -4px; }
-  .t-feed { background: #c2703a; } .t-sleep { background: #4c5aa8; } .t-diaper { background: #2f8a7a; }
+  .t-feed { background: #a85a28; } .t-sleep { background: #4c5aa8; } .t-diaper { background: #277567; }
   .hint { font-size: 12px; color: var(--color-text-tertiary); padding: 8px 20px 0; text-align: center; }
   .tl-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-tertiary); padding: 14px 18px 4px; }
   .tl { padding: 0 18px; height: 268px; overflow: hidden; }
@@ -36,7 +36,7 @@
   .sr { position: absolute; left: -9999px; }
 
 html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
-:root{--font-sans:-apple-system,system-ui,'Helvetica Neue',sans-serif;--color-text-primary:#1f2328;--color-text-secondary:#5b626b;--color-text-tertiary:#8a919a;--color-background-primary:#fbfaf7;--color-background-secondary:#f0eee8;--color-background-tertiary:#e6e3da;--color-border-secondary:#d3cfc4;--color-border-tertiary:#e3e0d6}
+:root{--font-sans:-apple-system,system-ui,'Helvetica Neue',sans-serif;--color-text-primary:#1f2328;--color-text-secondary:#5b626b;--color-text-tertiary:#666d76;--color-background-primary:#fbfaf7;--color-background-secondary:#f0eee8;--color-background-tertiary:#e6e3da;--color-border-secondary:#d3cfc4;--color-border-tertiary:#e3e0d6}
 .bw{display:block;padding:0;height:100dvh}
 .ph{width:100vw;height:100dvh;border:0;border-radius:0;max-width:none}
 .ph-top{padding:calc(env(safe-area-inset-top) + 14px) 18px 10px}
@@ -66,7 +66,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
 .g-top button.on{background:#1f2328;color:#fff;border-color:#1f2328}
 .g-body{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 18px calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
 .g-body h3{font-size:16px;margin:14px 0 6px}.g-body h3.red{color:#a32d1c}.g-body ul{margin:0;padding-left:20px}.g-body li{font-size:15px;line-height:1.4;margin:5px 0}
-.g-body .warm{display:block;margin:16px 0 8px;padding:14px;border-radius:14px;background:#2f8a7a;color:#fff;font-weight:600;text-align:center;text-decoration:none}
+.g-body .warm{display:block;margin:16px 0 8px;padding:14px;border-radius:14px;background:#277567;color:#fff;font-weight:600;text-align:center;text-decoration:none}
 .g-body p{font-size:12px;color:#5b626b}.g-body p a{color:inherit}
 .pick button{border:0;border-radius:16px;padding:18px;font:inherit;font-size:18px;font-weight:600;background:#fbfaf7;color:#1f2328}
 </style></head><body><div class="bw"><div class="ph" id="ph">
@@ -88,6 +88,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   <div class="tl" id="tl"></div>
   <div class="guide" id="guide"><div class="g-top" id="g-top"></div><div class="g-body" id="g-body"></div></div>
   <div class="sheet" id="stool"><h3>Stool color (optional)</h3><div class="cols" id="cols"></div></div>
+  <div class="sheet" id="milk"><h3>What was in the bottle?</h3><div class="cols" id="milk-cols"><button type="button" data-milk="breast milk">Breast milk</button><button type="button" data-milk="formula">Formula</button><button type="button" data-milk="">Skip</button></div></div>
   <div class="sheet" id="birth"><h3>Birth date and time</h3><label for="bt">Used to work out her day of life. Kept on this phone only.</label><input id="bt" type="datetime-local"><div class="go"><button type="button" id="bt-x">Cancel</button><button type="button" id="bt-ok">Save</button></div></div>
   <div class="scrim" id="scrim"><svg id="wheel" viewBox="0 0 340 600"></svg></div>
   <div class="pick" id="pick"><h2>Who is logging?</h2></div>
@@ -101,18 +102,18 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   const q=new URLSearchParams(location.search);
   function fit(){const b=ph.getBoundingClientRect();wheel.setAttribute('viewBox','0 0 '+b.width+' '+b.height);}
   fit(); addEventListener('resize',fit);
-  const COL = { feed: '#c2703a', sleep: '#4c5aa8', diaper: '#2f8a7a' };
+  const COL = { feed: '#a85a28', sleep: '#4c5aa8', diaper: '#277567' };
   let WHO = 'Nitish'; try { WHO = localStorage.getItem('who') || ''; } catch (e) {}
   const PEOPLE = ['Nitish', 'Priya', 'Night nurse', 'Nanny'];
   const now0 = Date.now();
   const ago = m => now0 - m * 60000;
   let log = [
-    { k: 'feed', txt: 'Bottle 3.0 oz', t: ago(130), who: 'Priya' },
+    { k: 'feed', txt: 'Bottle 3.0 oz, breast milk', t: ago(130), who: 'Priya' },
     { k: 'diaper', txt: 'Wet', t: ago(150), who: 'Priya' },
     { k: 'sleep', txt: 'Nap 1h 20m', t: ago(145), who: 'Nitish' },
     { k: 'feed', txt: 'Left side 14 min', t: ago(300), who: 'Nitish' },
     { k: 'diaper', txt: 'Dirty', t: ago(330), who: 'Nitish' },
-    { k: 'feed', txt: 'Bottle 3.5 oz', t: ago(460), who: 'Priya' }
+    { k: 'feed', txt: 'Bottle 3.5 oz, breast milk', t: ago(460), who: 'Priya' }
   ];
   let lastWake = ago(65), sleepStart = null, sleepKind = '', lastOz = 3.0, lastMin = 12, lastMl = 30;
   let UNIT = 'ml', BORN = 0; try { UNIT = localStorage.getItem('unit') === 'oz' ? 'oz' : 'ml'; BORN = +localStorage.getItem('born') || 0; } catch (e) {}
@@ -276,12 +277,18 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   document.getElementById('day').addEventListener('click', () => { if (BORN) { const d = new Date(BORN - new Date(BORN).getTimezoneOffset() * 60000); bt.value = d.toISOString().slice(0, 16); } birth.classList.add('on'); });
   document.getElementById('bt-x').addEventListener('click', () => birth.classList.remove('on'));
   document.getElementById('bt-ok').addEventListener('click', () => { BORN = bt.value ? new Date(bt.value).getTime() : 0; try { localStorage.setItem('born', BORN || ''); } catch (e) {} birth.classList.remove('on'); renderLog(); });
+  const milk = document.getElementById('milk'); let milkFor = null;
+  milk.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    milk.classList.remove('on'); const x = milkFor; milkFor = null; if (!x || log.indexOf(x) < 0) return;
+    if (b.dataset.milk) x.txt += ', ' + b.dataset.milk; renderLog(); say('Logged: ' + x.txt + ' \u00b7 ' + x.who, () => { log = log.filter(y => y !== x); });
+  }));
   function save() {
     const sg = S.seg, v = S.val;
     const vol = sg.amt === 'oz', amt = !vol ? v : UNIT === 'ml' ? v + ' mL' : v.toFixed(1) + ' oz';
     if (!vol) lastMin = v; else if (UNIT === 'ml') { lastMl = v; lastOz = Math.max(.5, Math.round(v / 29.5735 * 2) / 2); } else { lastOz = v; lastMl = Math.round(v * 29.5735); }
     const txt = sg.id === 'bottle' ? 'Bottle ' + amt : sg.id === 'pump' ? 'Pumped ' + amt : sg.label + ' side ' + v + ' min';
     closeWheel(); commit('feed', txt);
+    if (sg.id === 'bottle') { milkFor = log[log.length - 1]; toast.classList.remove('on'); milk.classList.add('on'); }
   }
 
   ['feed', 'sleep', 'diaper'].forEach(k => {
