@@ -57,12 +57,23 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
 .sheet label{display:block;font-size:13px;color:#aab1c2;margin-bottom:6px}
 .sheet input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid #434a59;background:#fbfaf7;color:#1f2328;margin-bottom:10px;min-height:44px}
 .sheet .go{display:flex;gap:8px}.sheet .go button{flex:1;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:600;background:#fbfaf7;color:#1f2328;cursor:pointer}
+.day .nums{display:flex;flex-wrap:wrap;gap:2px 12px}
+.since div.wake{background:#f6dcc4}.since div.wake span{color:#8a3f0c;font-weight:600}
+.tr{display:flex;gap:6px;flex:none}.tr .who{white-space:nowrap}
+.guide{position:absolute;inset:0;background:#fbfaf7;z-index:25;display:none;flex-direction:column}.guide.on{display:flex}
+.g-top{padding:calc(env(safe-area-inset-top) + 14px) 12px 10px;display:flex;flex-wrap:wrap;gap:6px}
+.g-top button,.g-top a{border:1px solid #d3cfc4;background:#fff;border-radius:99px;padding:8px 10px;white-space:nowrap;font:inherit;font-size:12px;font-weight:600;color:#1f2328;cursor:pointer}
+.g-top button.on{background:#1f2328;color:#fff;border-color:#1f2328}
+.g-body{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 18px calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
+.g-body h3{font-size:16px;margin:14px 0 6px}.g-body h3.red{color:#a32d1c}.g-body ul{margin:0;padding-left:20px}.g-body li{font-size:15px;line-height:1.4;margin:5px 0}
+.g-body .warm{display:block;margin:16px 0 8px;padding:14px;border-radius:14px;background:#2f8a7a;color:#fff;font-weight:600;text-align:center;text-decoration:none}
+.g-body p{font-size:12px;color:#5b626b}.g-body p a{color:inherit}
 .pick button{border:0;border-radius:16px;padding:18px;font:inherit;font-size:18px;font-weight:600;background:#fbfaf7;color:#1f2328}
 </style></head><body><div class="bw"><div class="ph" id="ph">
   <div class="ph-top">
-    <div class="topline"><div class="ph-tag">Preview. Nothing is saved.</div><button class="who" id="who" type="button" aria-label="Change who is logging"></button></div>
+    <div class="topline"><div class="ph-tag">Preview. Nothing is saved.</div><div class="tr"><button class="who" id="g-open" type="button">Guide</button><button class="who" id="who" type="button" aria-label="Change who is logging"></button></div></div>
     <div class="since">
-      <div><b id="s-feed">2h 10m</b><span>since last feed</span></div>
+      <div id="s-box"><b id="s-feed">2h 10m</b><span id="s-note">since last feed started</span></div>
       <div><b id="s-sleep">Awake 1h 05m</b><span>sleep</span></div>
     </div>
     <button class="day" id="day" type="button"></button>
@@ -75,6 +86,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   <div class="hint">Press and hold a tile, slide to a choice, let go.</div>
   <div class="tl-h">Today</div>
   <div class="tl" id="tl"></div>
+  <div class="guide" id="guide"><div class="g-top" id="g-top"></div><div class="g-body" id="g-body"></div></div>
   <div class="sheet" id="stool"><h3>Stool color (optional)</h3><div class="cols" id="cols"></div></div>
   <div class="sheet" id="birth"><h3>Birth date and time</h3><label for="bt">Used to work out her day of life. Kept on this phone only.</label><input id="bt" type="datetime-local"><div class="go"><button type="button" id="bt-x">Cancel</button><button type="button" id="bt-ok">Save</button></div></div>
   <div class="scrim" id="scrim"><svg id="wheel" viewBox="0 0 340 600"></svg></div>
@@ -107,15 +119,21 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   const MIN = [[1, 1], [2, 2], [3, 3], [4, 4], [5, 4]]; /* wet, dirty by day of life: NYU Langone class slide */
   const lim = sg => sg.amt === 'min' ? { min: 1, max: 40, step: 1, name: 'minutes' } : UNIT === 'ml' ? { min: 1, max: 240, step: 1, name: 'mL' } : { min: .5, max: 8, step: .5, name: 'ounces' };
   const startVal = sg => sg.amt === 'min' ? lastMin : UNIT === 'ml' ? lastMl : lastOz;
+  /* feeds: pumping is not a feed; left and right within 30 min count as one. Time runs from the start of the feed. */
+  const startOf = e => { const m = /side (\d+) min/.exec(e.txt); return m ? e.t - m[1] * 60000 : e.t; };
+  function feedStarts() { const out = []; log.filter(e => e.k === 'feed' && !/^Pumped/.test(e.txt)).map(startOf).sort((a, b) => a - b).forEach(t => { if (!out.length || t - out[out.length - 1] > 30 * 60000) out.push(t); }); return out; }
+  const dayOfLife = () => BORN && Date.now() >= BORN ? Math.floor((Date.now() - BORN) / 864e5) + 1 : 0;
   function renderDay() {
-    const el = document.getElementById('day');
-    if (!BORN) { el.innerHTML = '<b>Diaper targets</b><small>Tap to add her birth date and time</small>'; return; }
-    const now = Date.now(); if (now < BORN) { el.innerHTML = '<b>Diaper targets</b><small>Start at birth. Tap to change the date.</small>'; return; }
-    const n = Math.floor((now - BORN) / 864e5) + 1, from = BORN + (n - 1) * 864e5;
+    const el = document.getElementById('day'), n = dayOfLife(), from = n ? BORN + (n - 1) * 864e5 : Date.now() - 864e5;
+    const feeds = feedStarts().filter(t => t >= from).length;
+    const part = (lbl, have, need, show) => '<span class="' + (need && have >= need ? 'met' : '') + '">' + lbl + ' <b>' + have + '</b>' + (need ? ' of ' + (show || need) : '') + (need && have >= need ? ' &#10003;' : '') + '</span>';
+    const card = (title, parts, note) => { el.innerHTML = '<span class="nums">' + (title ? '<b>' + title + '</b>' : '') + parts.join('') + '</span><small>' + note + '</small>'; };
+    if (!n) { card('', [part('Feeds', feeds, 8, '8\u201312')], BORN ? 'Last 24 hours. Daily targets start at birth.' : 'Last 24 hours. Tap to add her birth date for daily targets.'); return; }
     const d = log.filter(e => e.k === 'diaper' && e.t >= from);
     const wet = d.filter(e => /^(Wet|Both)/.test(e.txt)).length, dirty = d.filter(e => /^(Dirty|Both)/.test(e.txt)).length;
-    const m = MIN[n - 1], part = (lbl, have, need) => '<span class="' + (need && have >= need ? 'met' : '') + '">' + lbl + ' <b>' + have + '</b>' + (need ? ' of ' + need : '') + (need && have >= need ? ' &#10003;' : '') + '</span>';
-    el.innerHTML = '<b>Day ' + n + '</b> &nbsp; ' + part('Wet', wet, m && m[0]) + ' &nbsp; ' + part('Dirty', dirty, m && m[1]) + '<small>' + (m ? 'Minimum for this 24 hours, from the NYU class slide' : 'This 24 hours. The class slide gives minimums for days 1 to 5.') + '</small>';
+    if (n >= 7 && n <= 14) { card('Day ' + n, [part('Feeds', feeds, 8, '8+'), part('Wet', wet, 6, '6+'), part('Yellow stool', d.filter(e => /, yellow/.test(e.txt)).length, 4, '4+')], 'One-week check from the NYU guide, this 24 hours'); return; }
+    const m = MIN[n - 1];
+    card('Day ' + n, [part('Feeds', feeds, 8, '8\u201312'), part('Wet', wet, m && m[0]), part('Dirty', dirty, m && m[1])], m ? 'Targets for this 24 hours, from NYU' : 'This 24 hours');
   }
   const SEGS = {
     feed: [{ id: 'bottle', label: 'Bottle', c: -90, amt: 'oz' }, { id: 'right', label: 'Right', c: 0, amt: 'min' }, { id: 'pump', label: 'Pump', c: 90, amt: 'oz' }, { id: 'left', label: 'Left', c: 180, amt: 'min' }],
@@ -135,8 +153,11 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
       r.innerHTML = '<i style="background:' + COL[e.k] + '"></i><span class="w">' + e.txt + '</span><span class="t">' + fmtT(e.t) + '<br>' + e.who + '</span>';
       tl.appendChild(r); e.fresh = false;
     });
-    const lf = log.filter(e => e.k === 'feed').sort((a, b) => b.t - a.t)[0];
-    document.getElementById('s-feed').textContent = lf ? dur((Date.now() - lf.t) / 60000) : 'None yet';
+    const lf = feedStarts().pop(), mins = lf ? (Date.now() - lf) / 60000 : 0;
+    document.getElementById('s-feed').textContent = lf ? dur(mins) : 'None yet';
+    const wake = !!lf && mins >= 180 && dayOfLife() <= 14 && !(BORN && Date.now() < BORN);
+    document.getElementById('s-box').classList.toggle('wake', wake);
+    document.getElementById('s-note').textContent = wake ? '3 hours: wake her to feed' : 'since last feed started';
     const sl = document.getElementById('s-sleep');
     if (sleepStart) sl.textContent = 'Asleep ' + dur((Date.now() - sleepStart) / 60000);
     else sl.textContent = 'Awake ' + dur((Date.now() - lastWake) / 60000);
@@ -299,6 +320,20 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   scrim.addEventListener('pointermove', e => { if (S && S.stage === 'amount' && S.dragging) { const [x, y] = local(e); setFromPointer(x, y); } });
   scrim.addEventListener('pointerup', e => { if (S && S.stage === 'amount' && S.dragging) { S.dragging = false; save(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S) closeWheel(); });
+
+  const GUIDE = {"call": ["When to call", [["Call 911 right away", ["Pale or bluish skin", "Stops breathing", "Unstable or unresponsive"]], ["Call her doctor or the lactation warmline", ["Usually sleeping more than 4 hours", "Not interested in eating, or cannot suck", "Irritable or weak cry", "Always awake, or never seems satisfied", "More than 12 feeds a day", "Most feeds longer than 30 minutes", "No swallowing after every 3 to 4 sucks", "Fewer wet or dirty diapers than her daily minimum", "No yellow stool by day 5"]]]], "sleep": ["Safe sleep", [["Always", ["On her back, for every sleep and nap", "Firm, flat surface with a fitted sheet", "Move her there from a car seat, stroller, swing or carrier as soon as you can", "Nothing soft in the crib: no pillows, blankets, toys or bumpers", "Head and face uncovered", "Fitted sleeper or wearable blanket, one layer more than you would wear", "Share the room, not the bed"]], ["Never", ["Smoke, drink or use drugs around her", "Loose ties or cords on or near her, including bibs and pacifier cords", "Window, electrical or monitor cords near the crib", "Wedges, positioners or other products claiming to prevent SIDS", "Home heart or breathing monitors unless her doctor orders one"]]]], "pump": ["Pump cleaning", [["Before pumping", ["Wash hands", "Wipe the pump, switches, dials and counter with disinfectant"]], ["After every use", ["Take apart every piece that touches breast or milk; rinse in cool water", "Wash in a basin used only for this (not the sink) with hot soapy water and its own brush, or use the dishwasher", "Rinse, then air-dry on a clean towel. Do not rub dry", "Tubing: run the pump until droplets are gone. Replace if you see milk or mold"]], ["Once a day (under 3 months)", ["Boil parts for 5 minutes, or steam them", "Not needed if the dishwasher ran hot with heated dry or sanitize"]]]]};
+  const guide = document.getElementById('guide'), gTop = document.getElementById('g-top'), gBody = document.getElementById('g-body');
+  function showGuide(key) {
+    const [, groups] = GUIDE[key];
+    gTop.querySelectorAll('button[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === key));
+    gBody.innerHTML = groups.map(([h, items]) => '<h3' + (/911/.test(h) ? ' class="red"' : '') + '>' + h + '</h3><ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join('')
+      + (key === 'call' ? '<a class="warm" href="tel:+12122632229">NYU Lactation Warmline<br>(212) 263-2229</a>' : '')
+      + '<p>Summarized from <a href="https://user-1mbmgix.cld.bz/NYU-Langone-Health-Your-Guide-to-Breastfeeding/1/" target="_blank" rel="noopener">NYU Langone\u2019s Your Guide to Breastfeeding</a>.</p>';
+    gBody.scrollTop = 0;
+  }
+  Object.keys(GUIDE).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.dataset.g = k; b.textContent = GUIDE[k][0]; b.addEventListener('click', () => showGuide(k)); gTop.appendChild(b); });
+  const gx = document.createElement('button'); gx.type = 'button'; gx.textContent = 'Close'; gx.addEventListener('click', () => guide.classList.remove('on')); gTop.appendChild(gx);
+  document.getElementById('g-open').addEventListener('click', () => { showGuide('call'); guide.classList.add('on'); });
 
   /* who is logging: asked once, remembered on this device */
   const pick=document.getElementById('pick'), whoBtn=document.getElementById('who');
