@@ -17,6 +17,7 @@
     x.weights.forEach((w) => { known.w[w.id] = true; });
   }
   function collect() {
+    if (T.board) return 0; /* view only */
     const x = T.state(), have = {}, ops = [];
     x.entries.forEach((e) => {
       if (!e.id) e.id = id();

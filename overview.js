@@ -39,7 +39,7 @@
 
   const midnight = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
-  let tab = 'trends', example = !T.live, view = 'feed', day = null;
+  let tab = 'trends', example = !T.live && (!T.board || T.example), view = 'feed', day = null;
   let sleepOn = true; try { sleepOn = localStorage.getItem('sleep') !== 'off'; } catch (e) {}
   css.textContent += `.nosleep #tile-sleep,.nosleep .since div:nth-child(2){display:none}.nosleep .tiles{grid-template-columns:1fr 1fr}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:#5b626b;background:#f0eee8;border-radius:14px;padding:10px 12px;margin-top:4px}.opt b{display:block;color:#1f2328;font-size:14px}.opt button{flex:none;border:1px solid #d3cfc4;background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;color:#1f2328;cursor:pointer}`;
@@ -179,7 +179,7 @@
     const a = alerts(d), list = days(d);
     let h = a.act.map(([t, s]) => `<div class="al act"><b>${t}</b>${s}</div>`).join('') + a.note.map(([t, s]) => `<div class="al note"><b>${t}</b>${s}</div>`).join('');
     if (!a.act.length) h += a.has ? '<div class="al ok"><b>Nothing to act on</b>Last full day met the targets.</div>' : '<div class="al note"><b>No full day yet</b>Daily checks start after her first logged day.</div>';
-    if (!list.length) return h + '<div class="al note"><b>Birth date needed</b>Add it on the Log screen to see trends by day of life.</div>';
+    if (!list.length) return h + '<div class="al note"><b>Birth date needed</b>Add it on ' + (T.board ? 'a phone' : 'the Log screen') + ' to see trends by day of life.</div>';
     return h + bars('Feeds per day', 'Shaded band: 8 to 12', list, 'feeds', '#a85a28', null, true)
       + bars('Wet diapers', 'Dashed line: daily minimum, days 1 to 14', list, 'wet', '#277567', 'wet')
       + bars('Dirty diapers', 'Dashed line: daily minimum, days 1 to 6', list, 'dirty', '#8a6a3a', 'dirty')
@@ -277,7 +277,7 @@
   const rows = (d) => days(d).map((x) => [x.done ? 'Day ' + x.n : 'Today', x.m.feeds, x.m.wet, x.m.dirty, x.m.gap ? x.m.gap.toFixed(1) + 'h' : '-', x.m.mix.bmMl ? Math.round(x.m.mix.bmMl) : '-', x.m.mix.fmMl ? Math.round(x.m.mix.fmMl) : '-']);
   const HEAD = ['Day', 'Feeds', 'Wet', 'Dirty', 'Longest gap', 'Milk mL', 'Formula mL'];
   function visit(d) {
-    if (!days(d).length) return '<div class="al note"><b>Birth date needed</b>Add it on the Log screen.</div>';
+    if (!days(d).length) return '<div class="al note"><b>Birth date needed</b>Add it on ' + (T.board ? 'a phone.' : 'the Log screen.') + '</div>';
     const w = d.weights.slice().sort((a, b) => a.t - b.t).pop();
     return `<div class="card"><h3>For her next visit</h3><p>${w && d.birthOz ? 'Birth ' + lbOz(d.birthOz) + '. Latest ' + lbOz(w.oz) + '.' : 'No weights added yet.'}</p><table class="sum"><tr>${HEAD.map((x) => '<th>' + x + '</th>').join('')}</tr>${rows(d).map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('')}</table><button type="button" class="add" id="copy">Copy summary</button></div>`;
   }
@@ -286,7 +286,8 @@
   function render() {
     const d = data(), y = body.scrollTop;
     ov.querySelector('#ov-tabs').innerHTML = TABS.map(([k, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
-    body.innerHTML = `<div class="ex"><span>${example ? '<b>Example week.</b> Not her records.' : (T.live ? 'Her saved entries.' : 'Entries from this session. Nothing is saved.')}</span><button type="button" id="ex">${example ? 'Show my entries' : 'Show example'}</button></div>` + (tab === 'trends' ? trends(d) : tab === 'rhythm' ? rhythm(d) : tab === 'feeding' ? feeding(d) : visit(d)) + sleepOption();
+    body.innerHTML = `<div class="ex"><span>${example ? '<b>Example week.</b> Not her records.' : (T.live ? 'Her saved entries.' : 'Entries from this session. Nothing is saved.')}</span><button type="button" id="ex">${example ? 'Show my entries' : 'Show example'}</button></div>` + (tab === 'trends' ? trends(d) : tab === 'rhythm' ? rhythm(d) : tab === 'feeding' ? feeding(d) : visit(d)) + (T.board ? '' : sleepOption());
+    ov.dataset.tab = tab;
     body.scrollTop = y;
   }
   ov.addEventListener('click', (e) => {
@@ -315,4 +316,10 @@
   const [bLog, bOv] = nav.children;
   const go = (on) => { ov.classList.toggle('on', on); wt.classList.remove('on'); bOv.classList.toggle('on', on); bLog.classList.toggle('on', !on); if (on) render(); };
   bLog.addEventListener('click', () => go(false)); bOv.addEventListener('click', () => go(true));
+  if (T.board) {
+    css.textContent += `.board{--nav:0px}.board .nav,.board #copy,.board #wt-add{display:none}.board .ov-top{padding:10px 16px 8px}.board .ov h2{display:none}.board .seg{max-width:620px;margin:0 auto}
+.board .ov-body>*{max-width:860px;margin-left:auto;margin-right:auto}
+@media (min-width:760px){.board .ov[data-tab=trends] .ov-body,.board .ov[data-tab=feeding] .ov-body{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-content:start;align-items:start}.board .ov[data-tab=trends] .ov-body>*,.board .ov[data-tab=feeding] .ov-body>*{max-width:none;margin-left:0;margin-right:0}.board .ov-body>.ex{grid-column:1/-1}}`;
+    ph.classList.add('board'); go(true);
+  }
 })();

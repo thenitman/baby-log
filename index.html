@@ -117,10 +117,12 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
     { k: 'feed', txt: 'Bottle 3.5 oz, breast milk', t: ago(460), who: 'Priya' }
   ];
   let LIVE = null;
+  /* the Home Board shows the Overview only, with a key that cannot change anything */
+  const HQ = new URLSearchParams(location.hash.slice(1)), BOARD = HQ.get('board') === '1';
   try {
     const h = new URLSearchParams(location.hash.slice(1)), s = h.get('s'), k = h.get('k');
-    if (/^[\w-]+$/.test(s || '') && /^[\w-]{16,}$/.test(k || '')) { LIVE = { s, k }; localStorage.setItem('bt-link', JSON.stringify(LIVE)); }
-    else LIVE = JSON.parse(localStorage.getItem('bt-link'));
+    if (/^[\w-]+$/.test(s || '') && /^[\w-]{16,}$/.test(k || '')) { LIVE = { s, k }; if (!BOARD) localStorage.setItem('bt-link', JSON.stringify(LIVE)); }
+    else if (!BOARD) LIVE = JSON.parse(localStorage.getItem('bt-link'));
   } catch (e) {}
   /* without this, adding to the home screen would drop the private part of the address */
   if (LIVE) { log = []; const mf = document.querySelector('link[rel=manifest]'); if (mf) mf.remove(); }
@@ -364,7 +366,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   function paintWho(){ whoBtn.textContent = WHO ? 'Logging as ' + WHO : 'Who is logging?'; }
   PEOPLE.forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.addEventListener('click',()=>{ WHO=n; try{localStorage.setItem('who',n);}catch(e){} pick.classList.remove('on'); paintWho(); }); pick.appendChild(b); });
   whoBtn.addEventListener('click',()=>pick.classList.add('on'));
-  paintWho(); if(!WHO){ WHO='Nitish'; if(!LIVE) pick.classList.add('on'); }
+  paintWho(); if(!WHO){ WHO='Nitish'; if(!LIVE && !BOARD) pick.classList.add('on'); }
   /* shared state used by saving */
   function apply(d) {
     const old = new Map(log.map((e) => [e.id, e]));
@@ -377,11 +379,11 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
     if (window.TRACK.redraw) window.TRACK.redraw();
   }
   window.TRACK = {
-    log: () => log, born: () => BORN, mine: () => mine, live: LIVE, who: () => WHO, apply,
+    board: BOARD, example: HQ.get('example') === '1', log: () => log, born: () => BORN, mine: () => mine, live: LIVE, who: () => WHO, apply,
     state: () => ({ entries: log, born: BORN, sleeping: sleepStart ? { start: sleepStart, kind: sleepKind } : null, birthOz: mine.birthOz, weights: mine.weights }),
     status: (t, warn) => { const el = document.getElementById('status'); el.textContent = t; el.style.color = warn ? '#96440f' : ''; },
     changed: null, redraw: null
   };
-  if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  if(!BOARD && 'serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script><script src="overview.js"></script><script src="sync.js"></script></body></html>
