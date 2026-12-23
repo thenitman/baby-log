@@ -155,8 +155,10 @@
     let s = band ? `<rect x="0" y="${y(12)}" width="${W}" height="${y(8) - y(12)}" fill="#277567" opacity=".12"/>` : '';
     list.forEach((x, i) => {
       const cx = step * i + step / 2, v = x.m[key], need = min ? x[min] : band ? 8 : 0, low = x.done && x.m.any && need && v < need;
-      s += `<rect x="${cx - 12}" y="${y(v)}" width="24" height="${base - y(v)}" rx="5" fill="${low ? '#b4531a' : color}" opacity="${x.done ? 1 : .4}"/>` + tx(cx, y(v) - 4, v, low ? '#8a3f0c' : '#1f2328', 12) + tx(cx, 112, x.done ? x.lbl : 'today');
+      s += `<rect x="${cx - 12}" y="${y(v)}" width="24" height="${base - y(v)}" rx="5" fill="${low ? '#b4531a' : color}" opacity="${x.done ? 1 : .4}"/>`;
       if (min && need) s += `<line x1="${cx - 18}" x2="${cx + 18}" y1="${y(need)}" y2="${y(need)}" stroke="#1f2328" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      /* numbers go on top, with a white edge so the minimum line never crosses them out */
+      s += `<g stroke="#fff" stroke-width="3" paint-order="stroke">${tx(cx, y(v) - 4, v, low ? '#8a3f0c' : '#1f2328', 12)}</g>` + tx(cx, 112, x.done ? x.lbl : 'today');
     });
     return `<div class="card"><h3>${title}</h3><p>${sub}</p><svg viewBox="0 0 ${W} 116" role="img" aria-label="${title} by day: ${list.map((x) => x.lbl + ' ' + x.m[key]).join(', ')}">${s}</svg></div>`;
   }
