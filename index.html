@@ -47,6 +47,16 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
 .who{border:1px solid #d3cfc4;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:#1f2328;cursor:pointer}
 .pick{position:absolute;inset:0;background:rgba(12,14,20,.9);z-index:20;display:none;flex-direction:column;justify-content:center;gap:12px;padding:30px}
 .pick.on{display:flex}.pick h2{margin:0 0 4px;color:#fff;font-size:20px;font-weight:600;text-align:center}
+.day{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;padding:8px 10px;background:var(--color-background-secondary);font:inherit;font-size:13px;color:var(--color-text-primary);text-align:left;cursor:pointer}
+.day b{font-weight:600}.day .met{color:#1f7a5c}.day small{display:block;font-size:11px;color:var(--color-text-secondary)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#20242c;color:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);z-index:12;display:none}
+.sheet.on{display:block}.sheet h3{margin:0 0 10px;font-size:15px;font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.cols button{border:1px solid #434a59;border-radius:14px;background:#2a2f3a;color:#fff;font:inherit;font-size:13px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.cols i{width:26px;height:26px;border-radius:50%;border:1px solid #6b7385}
+.sheet label{display:block;font-size:13px;color:#aab1c2;margin-bottom:6px}
+.sheet input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid #434a59;background:#fbfaf7;color:#1f2328;margin-bottom:10px;min-height:44px}
+.sheet .go{display:flex;gap:8px}.sheet .go button{flex:1;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:600;background:#fbfaf7;color:#1f2328;cursor:pointer}
 .pick button{border:0;border-radius:16px;padding:18px;font:inherit;font-size:18px;font-weight:600;background:#fbfaf7;color:#1f2328}
 </style></head><body><div class="bw"><div class="ph" id="ph">
   <div class="ph-top">
@@ -55,6 +65,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
       <div><b id="s-feed">2h 10m</b><span>since last feed</span></div>
       <div><b id="s-sleep">Awake 1h 05m</b><span>sleep</span></div>
     </div>
+    <button class="day" id="day" type="button"></button>
   </div>
   <div class="tiles">
     <button class="tile t-feed" id="tile-feed" aria-label="Feed: press and slide to choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v3h-4z"/><path d="M8.5 8.5A3 3 0 0 1 11 5h2a3 3 0 0 1 2.5 3.5L16 20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/><path d="M8.5 12h7"/></svg><span>Feed</span></button>
@@ -64,6 +75,8 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   <div class="hint">Press and hold a tile, slide to a choice, let go.</div>
   <div class="tl-h">Today</div>
   <div class="tl" id="tl"></div>
+  <div class="sheet" id="stool"><h3>Stool color (optional)</h3><div class="cols" id="cols"></div></div>
+  <div class="sheet" id="birth"><h3>Birth date and time</h3><label for="bt">Used to work out her day of life. Kept on this phone only.</label><input id="bt" type="datetime-local"><div class="go"><button type="button" id="bt-x">Cancel</button><button type="button" id="bt-ok">Save</button></div></div>
   <div class="scrim" id="scrim"><svg id="wheel" viewBox="0 0 340 600"></svg></div>
   <div class="pick" id="pick"><h2>Who is logging?</h2></div>
   <div class="toast" id="toast"><span id="toast-t"></span><button id="undo">Undo</button></div>
@@ -89,7 +102,21 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
     { k: 'diaper', txt: 'Dirty', t: ago(330), who: 'Nitish' },
     { k: 'feed', txt: 'Bottle 3.5 oz', t: ago(460), who: 'Priya' }
   ];
-  let lastWake = ago(65), sleepStart = null, sleepKind = '', lastOz = 3.0, lastMin = 12;
+  let lastWake = ago(65), sleepStart = null, sleepKind = '', lastOz = 3.0, lastMin = 12, lastMl = 30;
+  let UNIT = 'ml', BORN = 0; try { UNIT = localStorage.getItem('unit') === 'oz' ? 'oz' : 'ml'; BORN = +localStorage.getItem('born') || 0; } catch (e) {}
+  const MIN = [[1, 1], [2, 2], [3, 3], [4, 4], [5, 4]]; /* wet, dirty by day of life: NYU Langone class slide */
+  const lim = sg => sg.amt === 'min' ? { min: 1, max: 40, step: 1, name: 'minutes' } : UNIT === 'ml' ? { min: 1, max: 240, step: 1, name: 'mL' } : { min: .5, max: 8, step: .5, name: 'ounces' };
+  const startVal = sg => sg.amt === 'min' ? lastMin : UNIT === 'ml' ? lastMl : lastOz;
+  function renderDay() {
+    const el = document.getElementById('day');
+    if (!BORN) { el.innerHTML = '<b>Diaper targets</b><small>Tap to add her birth date and time</small>'; return; }
+    const now = Date.now(); if (now < BORN) { el.innerHTML = '<b>Diaper targets</b><small>Start at birth. Tap to change the date.</small>'; return; }
+    const n = Math.floor((now - BORN) / 864e5) + 1, from = BORN + (n - 1) * 864e5;
+    const d = log.filter(e => e.k === 'diaper' && e.t >= from);
+    const wet = d.filter(e => /^(Wet|Both)/.test(e.txt)).length, dirty = d.filter(e => /^(Dirty|Both)/.test(e.txt)).length;
+    const m = MIN[n - 1], part = (lbl, have, need) => '<span class="' + (need && have >= need ? 'met' : '') + '">' + lbl + ' <b>' + have + '</b>' + (need ? ' of ' + need : '') + (need && have >= need ? ' &#10003;' : '') + '</span>';
+    el.innerHTML = '<b>Day ' + n + '</b> &nbsp; ' + part('Wet', wet, m && m[0]) + ' &nbsp; ' + part('Dirty', dirty, m && m[1]) + '<small>' + (m ? 'Minimum for this 24 hours, from the NYU class slide' : 'This 24 hours. The class slide gives minimums for days 1 to 5.') + '</small>';
+  }
   const SEGS = {
     feed: [{ id: 'bottle', label: 'Bottle', c: -90, amt: 'oz' }, { id: 'right', label: 'Right', c: 0, amt: 'min' }, { id: 'pump', label: 'Pump', c: 90, amt: 'oz' }, { id: 'left', label: 'Left', c: 180, amt: 'min' }],
     sleep: [{ id: 'nap', label: 'Nap', c: -90 }, { id: 'night', label: 'Night', c: 90 }],
@@ -101,6 +128,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   const dur = m => { m = Math.max(0, Math.round(m)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
 
   function renderLog() {
+    renderDay();
     tl.innerHTML = '';
     log.slice().sort((a, b) => b.t - a.t).slice(0, 5).forEach((e, i) => {
       const r = document.createElement('div'); r.className = 'row' + (e.fresh ? ' new' : '');
@@ -160,7 +188,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
 
   function drawAmount() {
     wheel.innerHTML = '';
-    const { cx, cy } = S, sg = S.seg, unit = sg.amt, max = unit === 'oz' ? 8 : 40, step = unit === 'oz' ? .5 : 1, min = unit === 'oz' ? .5 : 1;
+    const { cx, cy } = S, sg = S.seg, vol = sg.amt === 'oz', { min, max, name } = lim(sg);
     const R = 104;
     el('circle', { cx, cy, r: R + 22, fill: '#20242c', stroke: '#434a59', 'stroke-width': 1 }, wheel);
     el('circle', { cx, cy, r: R, fill: 'none', stroke: '#3a4150', 'stroke-width': 16 }, wheel);
@@ -169,9 +197,18 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
     el('path', { d: arcPath(cx, cy, R, -90, a1), fill: 'none', stroke: bodyCol(), 'stroke-width': 16, 'stroke-linecap': 'round' }, wheel);
     for (let i = 0; i < 8; i++) { const [x0, y0] = pt(cx, cy, R + 14, -90 + i * 45), [x1, y1] = pt(cx, cy, R + 20, -90 + i * 45); el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: '#6b7385', 'stroke-width': 1.5 }, wheel); }
     const [hx, hy] = pt(cx, cy, R, a1); el('circle', { cx: hx, cy: hy, r: 13, fill: '#fff', stroke: bodyCol(), 'stroke-width': 3 }, wheel);
-    const big = el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': 40, 'font-weight': 600, 'font-family': 'var(--font-sans)' }, wheel); big.textContent = S.val % 1 ? S.val.toFixed(1) : S.val.toFixed(unit === 'oz' ? 1 : 0);
-    const u = el('text', { x: cx, y: cy + 28, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 14, 'font-family': 'var(--font-sans)' }, wheel); u.textContent = (unit === 'oz' ? 'ounces' : 'minutes') + ' · ' + sg.label;
-    const h = el('text', { x: cx, y: cy - 38, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 12, 'font-family': 'var(--font-sans)' }, wheel); h.textContent = 'slide around, let go';
+    const big = el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': 40, 'font-weight': 600, 'font-family': 'var(--font-sans)' }, wheel); big.textContent = vol && UNIT === 'oz' ? S.val.toFixed(1) : S.val;
+    const u = el('text', { x: cx, y: cy + 28, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 14, 'font-family': 'var(--font-sans)' }, wheel); u.textContent = name + ' · ' + sg.label;
+    const h = el('text', { x: cx, y: cy - 38, 'text-anchor': 'middle', fill: '#aab1c2', 'font-size': 12, 'font-family': 'var(--font-sans)' }, wheel); h.textContent = 'slide or tap';
+    [['-', -1, cx - 46], ['+', 1, cx + 46]].forEach(([t, d, x]) => {
+      el('circle', { cx: x, cy: cy + 56, r: 20, fill: '#2a2f3a', stroke: '#434a59', 'data-act': 'n' + d }, wheel);
+      const l = el('text', { x, y: cy + 63, 'text-anchor': 'middle', fill: '#fff', 'font-size': 22, 'data-act': 'n' + d }, wheel); l.textContent = t === '-' ? '\u2212' : t;
+    });
+    if (vol) { const uy = cy - R - 58;
+      ['ml', 'oz'].forEach((k, i) => { const x = cx - 62 + i * 64, on = UNIT === k;
+        el('rect', { x, y: uy, width: 60, height: 32, rx: 16, fill: on ? '#fff' : '#2a2f3a', stroke: '#434a59', 'data-act': 'u' + k }, wheel);
+        const l = el('text', { x: x + 30, y: uy + 21, 'text-anchor': 'middle', fill: on ? '#1f2328' : '#e8ebf2', 'font-size': 14, 'font-weight': 600, 'data-act': 'u' + k }, wheel); l.textContent = k === 'ml' ? 'mL' : 'oz'; });
+    }
     const s = el('g', { 'data-act': 'save' }, wheel);
     el('rect', { x: cx - 78, y: cy + R + 40, width: 74, height: 40, rx: 20, fill: '#2a2f3a', stroke: '#434a59', 'data-act': 'back' }, s);
     const bt = el('text', { x: cx - 41, y: cy + R + 65, 'text-anchor': 'middle', fill: '#e8ebf2', 'font-size': 14, 'font-family': 'var(--font-sans)', 'data-act': 'back' }, s); bt.textContent = 'Back';
@@ -180,7 +217,7 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
   }
   function arcPath(cx, cy, r, a0, a1) { const [x0, y0] = pt(cx, cy, r, a0), [x1, y1] = pt(cx, cy, r, a1); return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`; }
   function setFromPointer(x, y) {
-    const sg = S.seg, unit = sg.amt, max = unit === 'oz' ? 8 : 40, step = unit === 'oz' ? .5 : 1, min = unit === 'oz' ? .5 : 1;
+    const { min, max, step } = lim(S.seg);
     let th = (Math.atan2(y - S.cy, x - S.cx) * 180 / Math.PI + 90 + 360) % 360;
     if (S.theta > 270 && th < 90) th = 359.9; else if (S.theta < 90 && th > 270) th = 0;
     S.theta = th;
@@ -200,14 +237,29 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
 
   function choose(id) {
     const sg = SEGS[S.kind].find(s => s.id === id), kind = S.kind;
-    if (kind === 'feed') { S.seg = sg; S.stage = 'amount'; S.val = sg.amt === 'oz' ? lastOz : lastMin; S.theta = 0; const max = sg.amt === 'oz' ? 8 : 40, min = sg.amt === 'oz' ? .5 : 1; S.theta = (S.val - min) / (max - min) * 360; drawAmount(); return; }
+    if (kind === 'feed') { S.seg = sg; S.stage = 'amount'; setVal(startVal(sg)); return; }
     if (kind === 'sleep') { sleepStart = Date.now(); sleepKind = sg.label; closeWheel(); say(sg.label + ' started · ' + WHO, () => { sleepStart = null; }); renderLog(); return; }
     closeWheel(); commit('diaper', sg.label);
+    if (id !== 'wet') askColor(log[log.length - 1]);
   }
+  function setVal(v) { const { min, max, step } = lim(S.seg); S.val = Math.min(max, Math.max(min, Math.round(v / step) * step)); S.theta = Math.min(359.9, (S.val - min) / (max - min) * 360); drawAmount(); }
+  function setUnit(k) { if (k === UNIT) return; const v = k === 'ml' ? S.val * 29.5735 : S.val / 29.5735; UNIT = k; try { localStorage.setItem('unit', k); } catch (e) {} setVal(v); }
+  const stool = document.getElementById('stool'); let colorFor = null;
+  [['Black', '#111114'], ['Dark green', '#22301a'], ['Brown', '#5a3320'], ['Green', '#6f7d2a'], ['Yellow', '#d2aa2c'], ['Skip', '']].forEach(([n, c]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = (c ? '<i style="background:' + c + '"></i>' : '<i style="border-style:dashed"></i>') + n;
+    b.addEventListener('click', () => { stool.classList.remove('on'); if (c && colorFor && log.indexOf(colorFor) >= 0) { colorFor.txt += ', ' + n.toLowerCase(); renderLog(); say('Logged: ' + colorFor.txt + ' · ' + colorFor.who, ((x) => () => { log = log.filter(y => y !== x); })(colorFor)); } colorFor = null; });
+    document.getElementById('cols').appendChild(b);
+  });
+  function askColor(entry) { colorFor = entry; toast.classList.remove('on'); stool.classList.add('on'); }
+  const birth = document.getElementById('birth'), bt = document.getElementById('bt');
+  document.getElementById('day').addEventListener('click', () => { if (BORN) { const d = new Date(BORN - new Date(BORN).getTimezoneOffset() * 60000); bt.value = d.toISOString().slice(0, 16); } birth.classList.add('on'); });
+  document.getElementById('bt-x').addEventListener('click', () => birth.classList.remove('on'));
+  document.getElementById('bt-ok').addEventListener('click', () => { BORN = bt.value ? new Date(bt.value).getTime() : 0; try { localStorage.setItem('born', BORN || ''); } catch (e) {} birth.classList.remove('on'); renderLog(); });
   function save() {
     const sg = S.seg, v = S.val;
-    if (sg.amt === 'oz') lastOz = v; else lastMin = v;
-    const txt = sg.id === 'bottle' ? 'Bottle ' + v.toFixed(1) + ' oz' : sg.id === 'pump' ? 'Pumped ' + v.toFixed(1) + ' oz' : sg.label + ' side ' + v + ' min';
+    const vol = sg.amt === 'oz', amt = !vol ? v : UNIT === 'ml' ? v + ' mL' : v.toFixed(1) + ' oz';
+    if (!vol) lastMin = v; else if (UNIT === 'ml') { lastMl = v; lastOz = Math.max(.5, Math.round(v / 29.5735 * 2) / 2); } else { lastOz = v; lastMl = Math.round(v * 29.5735); }
+    const txt = sg.id === 'bottle' ? 'Bottle ' + amt : sg.id === 'pump' ? 'Pumped ' + amt : sg.label + ' side ' + v + ' min';
     closeWheel(); commit('feed', txt);
   }
 
@@ -237,6 +289,8 @@ html,body{margin:0;height:100%;background:#fbfaf7;-webkit-text-size-adjust:100%}
     if (S.stage === 'pick') { if (S.down && e.pointerId === S.holdId) return; const id = segAt(x, y); if (id && id !== 'center') choose(id); else closeWheel(); return; }
     const act = e.target.getAttribute && e.target.getAttribute('data-act');
     if (act === 'save') { save(); return; }
+    if (act === 'uml' || act === 'uoz') { setUnit(act.slice(1)); return; }
+    if (act === 'n1' || act === 'n-1') { setVal(S.val + (act === 'n1' ? 1 : -1) * lim(S.seg).step); return; }
     if (act === 'back') { S.stage = 'pick'; S.hot = null; S.down = false; drawPick(); return; }
     const d = Math.hypot(x - S.cx, y - S.cy);
     if (d > 60 && d < 140) { S.dragging = true; scrim.setPointerCapture(e.pointerId); setFromPointer(x, y); }
